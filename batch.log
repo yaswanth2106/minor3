@@ -24,3 +24,16 @@ Project directory: C:\Users\yaswa\Documents\Ansoft
         [info] gRPC server started on port 16766 of local host. Only connections from the local host initiated by the same user are permitted. 
 -- Message Window --
 Stopping Batch Run: 2:57:34 PM  Sep 07, 2026
+ 
+Ansys Electronics Desktop Student Version 2025.2.4, Build: 2025-11-06 17:01:32
+Location: C:\Program Files\ANSYS Inc\ANSYS Student\v252\AnsysEM\ansysedtsv.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 7:58:20 PM  Oct 04, 2026
+Running as user : YASHLENOVOLOQ\yaswa
+Temp directory: C:\temp
+Project directory: C:\Users\yaswa\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] gRPC server started on port 19166 of local host. Only connections from the local host initiated by the same user are permitted. 
+-- Message Window --
+Stopping Batch Run: 9:42:10 PM  Oct 04, 2026

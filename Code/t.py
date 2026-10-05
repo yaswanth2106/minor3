@@ -31,3 +31,6 @@ for b in hfss.boundaries:
     print(b.name, b.type)
 
 
+hfss.release_desktop(close_desktop=True)
+
+

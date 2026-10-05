@@ -1,25 +1,24 @@
 """
-Active Learning Optimization of UWB MIMO Antenna Stub Dimensions
-================================================================
-Uses Gaussian Process surrogate + Expected Improvement acquisition
-to iteratively find optimal W2, W3, L4, L6, d, q values.
+Active Learning Optimization — Round 2
+=======================================
+Optimizes 9 antenna parameters (stub + feed/patch) using
+Gaussian Process surrogate + Expected Improvement.
 
-Active Learning Loop:
-  1. Start with 20 LHS initial samples
-  2. Run each in HFSS, extract worst-case S11/S21 in band
-  3. Train GP on collected data
-  4. Use Expected Improvement to suggest next 5 points
-  5. Run those in HFSS, add to dataset
-  6. Repeat until convergence or budget exhausted
+Round 2 changes vs Round 1:
+  - Added Wf, L1, r1 to optimization (9 vars total)
+  - Relaxed S11 threshold: -10 → -8 dB
+  - Reduced penalty weight: 50× → 10×
+  - More initial samples: 20 → 30 (9D space)
+  - Increased patience: 2 → 3
 
 Usage:
     python active_optimize.py
 
 Outputs:
-    stub_optimization_data.csv    -- aggregated metrics per geometry
-    stub_optimization_curves.csv  -- full S-param curves
-    optimization_top_results.csv  -- top 10 ranked geometries
-    optimization_progress.png     -- 4-panel summary plot
+    r2_optimization_data.csv      -- aggregated metrics per geometry
+    r2_optimization_curves.csv    -- full S-param curves
+    r2_optimization_top.csv       -- top 10 ranked geometries
+    r2_optimization_progress.png  -- 4-panel summary plot
 """
 
 import numpy as np
@@ -37,35 +36,41 @@ import time
 # ============================================================
 # CONFIGURATION
 # ============================================================
-PARAM_NAMES = ["W2", "W3", "L4", "L6", "d", "q"]
+PARAM_NAMES = ["W2", "W3", "L4", "L6", "d", "q", "Wf", "L1", "r1"]
 PARAM_BOUNDS = {
+    # Stub parameters
     "W2": (0.8, 2.5),     # mm -- Stub base width
     "W3": (8.0, 16.0),    # mm -- Stub flag width
     "L4": (25.0, 38.0),   # mm -- Stub height
     "L6": (0.3, 2.0),     # mm -- Stub flag extension
     "d":  (15.0, 25.0),   # mm -- Element spacing
     "q":  (1.0, 5.0),     # mm -- Patch-to-stub gap
+    # Feed/patch parameters (NEW in Round 2)
+    "Wf": (2.0, 4.0),     # mm -- Feed line width
+    "L1": (1.5, 3.5),     # mm -- Feed notch height
+    "r1": (7.0, 9.5),     # mm -- Patch radius
 }
-FIXED_PARAMS = {"Wf": 3.0, "L1": 2.5, "r1": 8.4}
+FIXED_PARAMS = {}  # No fixed params in Round 2 — all are optimized
 
 # Active learning settings
-INITIAL_SAMPLES = 20
+INITIAL_SAMPLES = 30      # More samples for 9D space
 BATCH_SIZE = 5
-MAX_ITERATIONS = 8        # Max AL iterations after initial sampling
-CONVERGENCE_PATIENCE = 2  # Stop if no improvement for this many iterations
+MAX_ITERATIONS = 10       # More iterations for larger space
+CONVERGENCE_PATIENCE = 3  # More patience before early stop
 MIN_IMPROVEMENT = 0.5     # dB -- minimum score improvement to count
 
-# File paths
-DATA_FILE = "stub_optimization_data.csv"
-FULL_CURVES_FILE = "stub_optimization_curves.csv"
+# File paths (Round 2 — separate from Round 1 data)
+DATA_FILE = "r2_optimization_data.csv"
+FULL_CURVES_FILE = "r2_optimization_curves.csv"
 AEDT_PATH = r"C:\Users\yaswa\Documents\Ansoft\Project2.aedt"
 
 # UWB band for evaluation
 FREQ_MIN = 3.1   # GHz
 FREQ_MAX = 10.6  # GHz
 
-# S11 constraint
-S11_THRESHOLD = -10.0  # dB -- worst S11 must be below this
+# S11 constraint (RELAXED in Round 2: was -10.0 dB, now -8.0 dB)
+S11_THRESHOLD = -8.0   # dB -- worst S11 must be below this
+S11_PENALTY_WEIGHT = 10.0  # was 50.0 in Round 1
 
 
 # ============================================================
@@ -88,7 +93,7 @@ def run_hfss_simulation(hfss, params):
     hfss : Hfss
         Connected HFSS session.
     params : dict
-        {param_name: value_in_mm} for the 6 optimization variables.
+        {param_name: value_in_mm} for the optimization variables.
 
     Returns
     -------
@@ -153,9 +158,9 @@ def compute_band_metrics(freqs, s11_db, s21_db):
     worst_s11 = float(np.max(s11_band))  # max = closest to 0 = worst
     worst_s21 = float(np.max(s21_band))  # max = closest to 0 = worst
 
-    # Score = worst S21 + heavy penalty if S11 constraint violated
-    # S11 must be < -10 dB everywhere in band; penalty scales with violation
-    s11_penalty = max(0.0, worst_s11 - S11_THRESHOLD) * 50.0
+    # Score = worst S21 + penalty if S11 constraint violated
+    # Penalty weight reduced in Round 2 so optimizer can focus on S21
+    s11_penalty = max(0.0, worst_s11 - S11_THRESHOLD) * S11_PENALTY_WEIGHT
     score = worst_s21 + s11_penalty
 
     return worst_s11, worst_s21, score
@@ -399,8 +404,8 @@ def generate_plots(df):
     ax.grid(True, alpha=0.3, axis="y")
 
     plt.tight_layout()
-    plt.savefig("optimization_progress.png", dpi=150)
-    print("  Saved optimization_progress.png")
+    plt.savefig("r2_optimization_progress.png", dpi=150)
+    print("  Saved r2_optimization_progress.png")
 
 
 # ============================================================
@@ -585,7 +590,12 @@ def main():
         )
 
     # Baseline for comparison
-    print(f"\n  Baseline: W2=1.50, W3=12.40, L4=32.60, L6=1.00, d=20.00, q=2.50")
+    baseline = {
+        "W2": 1.5, "W3": 12.4, "L4": 32.6, "L6": 1.0,
+        "d": 20.0, "q": 2.5, "Wf": 3.0, "L1": 2.5, "r1": 8.4,
+    }
+    baseline_str = ", ".join(f"{k}={v}" for k, v in baseline.items())
+    print(f"\n  Baseline: {baseline_str}")
 
     # Best feasible result
     feasible_df = df_sorted[df_sorted["worst_s11"] < S11_THRESHOLD]
@@ -593,15 +603,16 @@ def main():
         best = feasible_df.iloc[0]
         print(f"\n  ★ Best feasible result:")
         print(f"    S21 = {best['worst_s21']:.1f} dB  (target: < -30 dB)")
-        print(f"    S11 = {best['worst_s11']:.1f} dB  (constraint: < -10 dB)")
+        print(f"    S11 = {best['worst_s11']:.1f} dB  (constraint: < {S11_THRESHOLD} dB)")
         for p in PARAM_NAMES:
-            baseline = {"W2": 1.5, "W3": 12.4, "L4": 32.6, "L6": 1.0, "d": 20.0, "q": 2.5}
-            diff = best[p] - baseline[p]
+            diff = best[p] - baseline.get(p, 0)
             print(f"    {p} = {best[p]:.2f} mm  (Δ = {diff:+.2f})")
+    else:
+        print(f"\n  [!] No feasible result found (all S11 > {S11_THRESHOLD} dB)")
 
     # Save top results
-    df_sorted.head(10).to_csv("optimization_top_results.csv", index=False)
-    print(f"\n  Saved optimization_top_results.csv")
+    df_sorted.head(10).to_csv("r2_optimization_top.csv", index=False)
+    print(f"\n  Saved r2_optimization_top.csv")
 
     # Generate plots
     print("\n  Generating plots...")
