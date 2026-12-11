@@ -1,0 +1,12 @@
+{
+    "n_test_curves": 13,
+    "s11_mae_db": 2.334221363067627,
+    "s11_rmse_db": 3.8029234409332275,
+    "s21_mae_db": 2.4849436283111572,
+    "s21_rmse_db": 4.027829170227051,
+    "worst_s11_mae_db": 0.945128844334529,
+    "worst_s21_mae_db": 0.8810391059288611,
+    "passivity_compliance_pct": 100.0,
+    "n_total_curves": 64,
+    "n_train_curves": 51
+}

@@ -1,0 +1,11 @@
+design_method,spacing_d_mm,freq_band_ghz,worst_s11_hfss_db,worst_s21_hfss_db,worst_ecc,worst_tarc_db,worst_ccl_bps_hz,peak_gain_dbi,rad_efficiency_pct,mc_yield_1000_pct,hfss_2sigma_corner_qc_pass
+"Literature [7] (Pandya 2024)",—,"3.10 - 11.85",<= -10.0,<= -20.0,—,—,—,—,—,—,—
+"Literature [8] (Mu 2022)",—,"4.30 - 15.63",<= -10.0,<= -20.0,—,—,—,—,—,—,—
+"Literature [11] (Pandya 2024)",—,"3.20 - 13.40",<= -10.0,<= -20.0,—,—,—,—,—,—,—
+"Base Paper Reported (Saha et al., NCC 2026)",20.00,"1.63 - 13.44",<= -10.0 (sim),<= -25.0,< 0.0017,< -10.0,< 0.35,"~1.5 - 5.5",~85 - 97,—,"Degraded in meas. (Fig. 6)"
+"Base Paper Re-Simulated (Project2 HFSS)",20.00,"3.10 - 10.60",-6.92,-19.67,—,—,—,—,—,0.0% (0/1000),Fail
+"Stage 1: Active GP-BO Best (12 Solves)",22.12,"3.10 - 10.60",-8.85,-19.45,0.0060,-6.63,0.484,—,—,—,—
+"Stage 3: Nominal RL (PINN + A2C)",20.00,"3.10 - 10.60",-8.80,-18.44,0.0060,-6.63,0.483,—,—,0.0% (0/1000),"Fail (0/2 corners)"
+"Proposed: Robust-RL R2 (Nominal HFSS)",17.72,"3.10 - 10.60",-9.74,-19.71,0.0022,-8.57,0.302,"2.94 - 5.91","92.4 - 98.1",99.6% (996/1000),"Pass (Nominal)"
+"Proposed: Robust-RL R2 (±2σ Corner 1 HFSS)",17.72,"3.10 - 10.60",-9.34,-19.59,0.0017,-9.18,0.265,—,—,—,"Pass (1/2)"
+"Proposed: Robust-RL R2 (±2σ Corner 2 HFSS)",17.72,"3.10 - 10.60",-9.36,-20.34,0.0025,-8.71,0.282,—,—,—,"Pass (2/2)"
